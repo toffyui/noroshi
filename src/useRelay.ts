@@ -42,7 +42,7 @@ export function useRelay() {
 
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const ws = new WebSocket(`${scheme}://${location.host}/relay`)
+      const ws = new WebSocket(`${scheme}://${location.host}/api/relay`)
       wsRef.current = ws
       setStatus('connecting')
 

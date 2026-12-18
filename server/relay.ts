@@ -11,7 +11,7 @@ import {
   type ServerMsg,
 } from '../shared/protocol.ts'
 
-export const RELAY_PATH = '/relay'
+export const RELAY_PATH = '/api/relay'
 
 const MAX_FIRES = 5000
 const RAISE_INTERVAL_MS = 1500
