@@ -21,7 +21,7 @@ const RAISE_INTERVAL_MS = 1500
  * 保存はしない。火は 3 分で燃えつき、サーバーを止めれば全部消える。
  */
 export function attachRelay(server: HttpServer) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 })
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 })
   const fires = new Map<string, Fire>()
 
   server.on('upgrade', (req, socket, head) => {

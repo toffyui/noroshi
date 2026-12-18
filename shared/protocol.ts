@@ -135,8 +135,8 @@ export function normalizeKana(input: string): { text: string; dropped: boolean; 
 
 // ---- じぶん流 ----
 
-export const FREE_MAX_STEPS = 40
-export const FREE_MAX_MS = 10_000
+export const FREE_MAX_STEPS = 100
+export const FREE_MAX_MS = 30_000
 const FREE_MIN_STEP = 60
 
 /** 外から来た値を、正しい Signal として読む。おかしければ null。 */

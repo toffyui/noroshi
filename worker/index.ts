@@ -18,7 +18,7 @@ interface Env {
 
 const RELAY_PATH = '/api/relay'
 const MAX_FIRES = 5000
-const MAX_PAYLOAD = 1024
+const MAX_PAYLOAD = 2048
 const RAISE_INTERVAL_MS = 1500
 const REGION_COUNT = Math.ceil(TILE_COUNT / REGION_TILES)
 

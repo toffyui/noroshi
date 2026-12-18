@@ -621,12 +621,12 @@ button {
 }
 .timeline .smoke {
   height: 12px;
-  min-width: 6px;
+  min-width: 3px;
   border: 2px solid;
   border-radius: 6px;
 }
 .timeline .gap {
-  min-width: 3px;
+  min-width: 1px;
 }
 .link {
   margin-left: 8px;
