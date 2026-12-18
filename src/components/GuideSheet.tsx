@@ -74,7 +74,7 @@ export function GuideSheet({ onClose }: { onClose(): void }) {
           <>
             <p className="how">
               意味は<b>玉の数</b>だけで決まります。平安時代の『延喜式』にある、九州・大宰府で使われた決まりそのままです。
-              色は燃やすものの違いで、意味は変わりません。答えはどこにも出ないので、煙を見て読みとってください。
+              色は燃やすものの違いで、意味は変わりません。
             </p>
             <table className="guide">
               <tbody>
