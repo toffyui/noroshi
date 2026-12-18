@@ -18,7 +18,7 @@ const RAISE_INTERVAL_MS = 1500
 
 /**
  * のろしの中継。いま上がっているのろしをメモリに持ち、全員に配るだけ。
- * 保存はしない。火は 3 分で燃えつき、サーバーを止めれば全部消える。
+ * 保存はしない。火は 5 分で燃えつき、サーバーを止めれば全部消える。
  */
 export function attachRelay(server: HttpServer) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 2048 })
@@ -37,21 +37,32 @@ export function attachRelay(server: HttpServer) {
     const data = JSON.stringify(msg)
     for (const ws of wss.clients) if (ws.readyState === WebSocket.OPEN) ws.send(data)
   }
-  const broadcastCount = () => broadcast({ type: 'count', count: wss.clients.size })
+  // 画面を閉じたあとも燃えている火。火のそばには人がいるものとして、人数に入れる。
+  const untended = () => {
+    const present = new Set<string>()
+    for (const v of visitors.values()) if (v.id) present.add(v.id)
+    return [...fires.values()].filter((fire) => !present.has(fire.id))
+  }
+  const headcount = () => wss.clients.size + untended().length
+  const broadcastCount = () => broadcast({ type: 'count', count: headcount() })
 
   const prune = () => {
     const now = Date.now()
+    let burnt = false
     for (const [id, fire] of fires) {
       if (fire.expiresAt <= now) {
         fires.delete(id)
         broadcast({ type: 'douse', id })
+        burnt = true
       }
     }
+    if (burnt) broadcastCount()
   }
   setInterval(prune, 5000).unref()
 
   // 「近くに何人いるか」だけを数える。届くのは約 3km 四方の区画番号で、ほかの人には配らない。
   interface Visitor {
+    id: string | null
     region: { rx: number; ry: number } | null
     near: number
   }
@@ -62,6 +73,10 @@ export function attachRelay(server: HttpServer) {
     for (const v of visitors.values()) {
       if (!v.region) continue
       const key = `${v.region.rx},${v.region.ry}`
+      tally.set(key, (tally.get(key) ?? 0) + 1)
+    }
+    for (const fire of untended()) {
+      const key = `${Math.floor(fire.tx / REGION_TILES)},${Math.floor(fire.ty / REGION_TILES)}`
       tally.set(key, (tally.get(key) ?? 0) + 1)
     }
     for (const [ws, v] of visitors) {
@@ -81,7 +96,7 @@ export function attachRelay(server: HttpServer) {
   wss.on('connection', (ws) => {
     let id: string | null = null
     let lastRaise = 0
-    const visitor: Visitor = { region: null, near: -1 }
+    const visitor: Visitor = { id: null, region: null, near: -1 }
     visitors.set(ws, visitor)
 
     ws.on('message', (raw) => {
@@ -98,8 +113,10 @@ export function attachRelay(server: HttpServer) {
         if (typeof key !== 'string' || key.length < 8 || key.length > 64) return
         // 公開する id は鍵のハッシュ。再読み込みしても自分の火を自分で消せる。
         id = createHash('sha256').update(key).digest('hex').slice(0, 12)
+        visitor.id = id
         prune()
-        send(ws, { type: 'welcome', id, now: Date.now(), fires: [...fires.values()], count: wss.clients.size })
+        send(ws, { type: 'welcome', id, now: Date.now(), fires: [...fires.values()], count: headcount() })
+        broadcastCount() // 火を残して出ていた人が戻ると、二重に数えていた分が減る
         return
       }
       if (!id) return

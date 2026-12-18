@@ -98,8 +98,11 @@ export class Relay extends DurableObject<Env> {
         id: visitor.id,
         now: Date.now(),
         fires: [...this.fires.values()],
-        count: this.ctx.getWebSockets().length,
+        count: this.headcount(),
       })
+      // 火を残して出ていた人が戻ると、二重に数えていた分が減る
+      this.broadcastCount()
+      this.tellNear()
       return
     }
     const id = visitor.id
@@ -163,12 +166,36 @@ export class Relay extends DurableObject<Env> {
 
   private async prune() {
     const now = Date.now()
+    let burnt = false
     for (const [id, fire] of this.fires) {
       if (fire.expiresAt > now) continue
       this.fires.delete(id)
       await this.ctx.storage.delete(`fire:${id}`)
       this.broadcast({ type: 'douse', id })
+      burnt = true
     }
+    if (burnt) {
+      this.broadcastCount()
+      this.tellNear()
+    }
+  }
+
+  /**
+   * 画面を閉じたあとも燃えている火。火のそばには人がいるものとして、人数に入れる。
+   */
+  private untended(leaving?: WebSocket): Fire[] {
+    const present = new Set<string>()
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === leaving) continue
+      const id = (ws.deserializeAttachment() as Visitor | null)?.id
+      if (id) present.add(id)
+    }
+    return [...this.fires.values()].filter((fire) => !present.has(fire.id))
+  }
+
+  private headcount(leaving?: WebSocket): number {
+    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
+    return sockets.length + this.untended(leaving).length
   }
 
   private send(ws: WebSocket, msg: ServerMsg) {
@@ -192,8 +219,7 @@ export class Relay extends DurableObject<Env> {
   }
 
   private broadcastCount(leaving?: WebSocket) {
-    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
-    this.broadcast({ type: 'count', count: sockets.length }, leaving)
+    this.broadcast({ type: 'count', count: this.headcount(leaving) }, leaving)
   }
 
   /** 「近くに何人いるか」だけを数える。届くのは約 3km 四方の区画番号で、ほかの人には配らない。 */
@@ -206,6 +232,10 @@ export class Relay extends DurableObject<Env> {
       if (!visitor?.region) continue
       people.push({ ws, visitor })
       const key = `${visitor.region.rx},${visitor.region.ry}`
+      tally.set(key, (tally.get(key) ?? 0) + 1)
+    }
+    for (const fire of this.untended(leaving)) {
+      const key = `${Math.floor(fire.tx / REGION_TILES)},${Math.floor(fire.ty / REGION_TILES)}`
       tally.set(key, (tally.get(key) ?? 0) + 1)
     }
     for (const { ws, visitor } of people) {
