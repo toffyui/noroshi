@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "start": "node server/index.ts"
+    "build": "tsc --noEmit && tsc -p worker && vite build",
+    "start": "node server/index.ts",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^3.0.0",
@@ -16,6 +17,7 @@
     "ws": "^8.23.3"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -23,6 +25,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "wrangler": "^4.176.0"
   }
 }

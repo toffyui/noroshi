@@ -29,7 +29,7 @@
 
 - **世界**: Web メルカトル zoom 17 のマス目（日本付近で1マス約250m）。[OpenFreeMap](https://openfreemap.org/) のベクタータイルから海・川・森・町・線路などを拾い、マスごとの地形に置きかえて Canvas に描きます
 - **位置**: 現在地はマスに丸めて扱い、のろしをあげている間だけほかの人に見えます。「近くに○人」は約3km四方の区画番号だけで数えます
-- **通信**: 小さな WebSocket 中継（`/api/relay`）。のろしの一覧はサーバーのメモリに持つだけで、データベースはありません
+- **通信**: 小さな WebSocket 中継（`/api/relay`）。本番は Cloudflare の Durable Object ひとつに全員がつながります。データベースはなく、燃えているのろしだけを覚えています
 - **煙**: 状態を送りません。あげた時刻と時間割から、全員の画面で同じ形を計算します
 
 ## うごかす
@@ -46,11 +46,20 @@ npm run build
 npm start        # dist の配信と中継を1プロセスで（PORT 既定 3000）
 ```
 
+## デプロイ
+
+Cloudflare Workers に載せます。静的ファイルと中継を、ひとつの Worker で配ります。
+
+```sh
+npx wrangler login
+npm run deploy
+```
+
 ## つくり
 
 ```
-api/relay.ts      Vercel Functions 用の中継の入口
-server/           中継サーバー本体と、単体で動かすための入口
+worker/           Cloudflare Workers 用の中継（Durable Object）と静的ファイルの配信
+server/           開発用・単体起動用の中継（Node.js）
 shared/           通信の型、のろしのことば、煙の時間割
 src/world/        実地図の読みこみ、地形、煙の描画
 src/components/   地図、のろしをあげる画面、読み方
