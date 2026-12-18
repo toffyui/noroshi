@@ -48,12 +48,12 @@ npm start        # dist の配信と中継を1プロセスで（PORT 既定 3000
 
 ## デプロイ
 
-Cloudflare Workers に載せます。静的ファイルと中継を、ひとつの Worker で配ります。
+中継は Cloudflare Workers（Durable Object）、画面は Vercel に載せています。
 
-```sh
-npx wrangler login
-npm run deploy
-```
+- **中継**: `npm run deploy` で Cloudflare に出します（初回は `npx wrangler login`）。Worker は画面も配るので、Cloudflare だけでも動きます
+- **画面**: GitHub に push すると Vercel がビルドします。中継の場所は `vercel.json` の `VITE_RELAY_URL` で教えています
+
+通信の決まり（`shared/protocol.ts`）を変えたら、両方を出し直してください。
 
 ## つくり
 

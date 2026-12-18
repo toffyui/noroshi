@@ -30,6 +30,19 @@ interface Visitor {
   lastRaise: number
 }
 
+/** 中継につないでよいページ。ブラウザ以外（Origin なし）は通す。 */
+const ALLOWED_ORIGINS = new Set(['https://noroshi.toffy.dev', 'https://noroshi.yuiko-dev.workers.dev'])
+function originAllowed(request: Request): boolean {
+  const origin = request.headers.get('Origin')
+  if (!origin || ALLOWED_ORIGINS.has(origin)) return true
+  try {
+    const { hostname } = new URL(origin)
+    return hostname === 'localhost' || hostname === '127.0.0.1'
+  } catch {
+    return false
+  }
+}
+
 const isIndex = (v: unknown, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < max
 
@@ -212,6 +225,7 @@ export class Relay extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (new URL(request.url).pathname === RELAY_PATH) {
+      if (!originAllowed(request)) return new Response('このページからはつなげません。', { status: 403 })
       return env.RELAY.get(env.RELAY.idFromName('world')).fetch(request)
     }
     return env.ASSETS.fetch(request)

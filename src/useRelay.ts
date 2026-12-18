@@ -42,7 +42,8 @@ export function useRelay() {
 
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const ws = new WebSocket(`${scheme}://${location.host}/api/relay`)
+      // 画面と中継を別の場所に置くときは、ビルド時に VITE_RELAY_URL で中継の場所を教える
+      const ws = new WebSocket(import.meta.env.VITE_RELAY_URL || `${scheme}://${location.host}/api/relay`)
       wsRef.current = ws
       setStatus('connecting')
 
